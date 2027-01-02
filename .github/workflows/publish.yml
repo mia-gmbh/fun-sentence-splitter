@@ -1,35 +1,56 @@
 name: publish
 
 on:
-  workflow_run:
+  workflow_run:  # zizmor: ignore[dangerous-triggers] the job only accepts pushes to our own main
     workflows: ["build"]
     branches: [main]
     types:
       - completed
 
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+  queue: max  # by default a newer run would cancel a waiting one
+
 jobs:
   publish:
+    # "branches" above only compares the branch name, which a pull request from a fork's main matches too
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
+      actions: read  # download the package from the build run
       id-token: write  # OIDC trusted publishing (no long-lived token)
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Download the package the build has tested
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - name: Skip if version is already on PyPI
-        id: version
+        with:
+          version: "0.14.0"
+          enable-cache: false
+          ignore-empty-workdir: true
+      # compares files, not the version: a rerun then completes an upload that stopped halfway
+      - name: Skip if the package is already on PyPI
+        id: pypi
+        shell: bash  # with pipefail: if PyPI does not answer, stop instead of publishing
+        working-directory: dist
         run: |
-          VERSION=$(grep '^version = ' pyproject.toml | head -1 | sed 's/version = "\(.*\)"/\1/')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if curl -fsSL -o /dev/null "https://pypi.org/pypi/fun-sentence-splitter/$VERSION/json"; then
-            echo "published=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Version $VERSION is already on PyPI - skipping publish."
-          else
-            echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Version $VERSION is new - publishing."
-          fi
-      - name: Build and publish to pypi
-        if: steps.version.outputs.published == 'false'
-        run: |
-          uv build
-          uv publish --trusted-publishing always
+          PUBLISHED=$(curl -fsSL --retry 3 -H 'Accept: application/vnd.pypi.simple.v1+json' \
+            https://pypi.org/simple/fun-sentence-splitter/ \
+            | jq '$ARGS.positional - [.files[].filename] == []' --args fun_sentence_splitter-*)
+          echo "published=$PUBLISHED" >> "$GITHUB_OUTPUT"
+          echo "::notice::Already on PyPI: $PUBLISHED ($(echo fun_sentence_splitter-*))"
+      - name: Publish to pypi
+        if: steps.pypi.outputs.published == 'false'
+        run: uv publish --trusted-publishing always

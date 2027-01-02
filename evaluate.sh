@@ -17,6 +17,10 @@ uv sync
 # capture pinned spacy version (--no-sync: don't let uv restore the lockfile version later)
 PINNED=$(uv run --no-sync python -c "import spacy; print(spacy.__version__)" 2>/dev/null)
 
+# however this script ends, put the venv back to the lockfile (--inexact keeps the models)
+trap 'uv sync --inexact --quiet' EXIT
+trap 'exit 130' HUP INT TERM
+
 # run evaluation for the pinned and the latest spacy version
 eval_models() {
   for MODEL_SIZE in sm md lg
@@ -44,6 +48,3 @@ eval_models "$PINNED"
 uv pip install -U spacy >/dev/null
 LATEST=$(uv run --no-sync python -c "import spacy; print(spacy.__version__)" 2>/dev/null)
 eval_models "$LATEST"
-
-# revert to the pinned spacy version (uv pip keeps the models, no --sync)
-uv pip install "spacy==$PINNED" >/dev/null
