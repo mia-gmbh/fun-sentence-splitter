@@ -289,7 +289,7 @@ wheels = [
 
 [[package]]
 name = "fun-sentence-splitter"
-version = "0.8.3821.20270102"
+version = "0.9.3821.20270102"
 source = { editable = "." }
 dependencies = [
     { name = "spacy" },
