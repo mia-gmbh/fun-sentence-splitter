@@ -12,6 +12,7 @@ permissions: {}
 concurrency:
   group: publish
   cancel-in-progress: false
+  queue: max  # by default a newer run would cancel a waiting one
 
 jobs:
   publish:
@@ -39,17 +40,17 @@ jobs:
           version: "0.14.0"
           enable-cache: false
           ignore-empty-workdir: true
-      - name: Skip if version is already on PyPI
-        id: version
+      # compares files, not the version: a rerun then completes an upload that stopped halfway
+      - name: Skip if the package is already on PyPI
+        id: pypi
         shell: bash  # with pipefail: if PyPI does not answer, stop instead of publishing
+        working-directory: dist
         run: |
-          VERSION=$(basename dist/*.tar.gz .tar.gz)
-          VERSION=${VERSION#fun_sentence_splitter-}
           PUBLISHED=$(curl -fsSL --retry 3 -H 'Accept: application/vnd.pypi.simple.v1+json' \
             https://pypi.org/simple/fun-sentence-splitter/ \
-            | jq --arg version "$VERSION" '.versions | index($version) != null')
+            | jq '$ARGS.positional - [.files[].filename] == []' --args fun_sentence_splitter-*)
           echo "published=$PUBLISHED" >> "$GITHUB_OUTPUT"
-          echo "::notice::Version $VERSION already on PyPI: $PUBLISHED"
+          echo "::notice::Already on PyPI: $PUBLISHED ($(echo fun_sentence_splitter-*))"
       - name: Publish to pypi
-        if: steps.version.outputs.published == 'false'
+        if: steps.pypi.outputs.published == 'false'
         run: uv publish --trusted-publishing always
