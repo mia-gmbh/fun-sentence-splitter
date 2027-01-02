@@ -15,6 +15,7 @@ Davor: erst die Deps, dann ggf. spaCy.
   uvx uv@latest lock --upgrade --exclude-newer "3 days"
   uvx uv@latest lock
   ```
+  Ist ein Security-Fix jünger als 3 Tage, das Paket beim ersten Aufruf ausnehmen, sonst fällt es auf die alte Version zurück: `--exclude-newer-package <paket>=false`. Danach im Lockfile prüfen, dass die Security-Fixes noch drin sind.
 - spaCy auf der **alten** Version belassen (den spaCy-Bump aus dem PR zurücknehmen).
 - `uv sync`, dann das Sprachmodell ziehen: `uv run python -m spacy download de_core_news_sm`.
 - `uv run ruff check . && uv run mypy . && uv run pytest` müssen grün sein; nötige Fixes gehören in diesen Commit.

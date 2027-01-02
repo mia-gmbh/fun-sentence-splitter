@@ -19,7 +19,7 @@ PINNED=$(uv run --no-sync python -c "import spacy; print(spacy.__version__)" 2>/
 
 # however this script ends, put the venv back to the lockfile (--inexact keeps the models)
 trap 'uv sync --inexact --quiet' EXIT
-trap 'exit 130' INT TERM
+trap 'exit 130' HUP INT TERM
 
 # run evaluation for the pinned and the latest spacy version
 eval_models() {
