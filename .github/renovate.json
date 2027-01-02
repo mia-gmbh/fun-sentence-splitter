@@ -4,7 +4,9 @@
   "branchNameStrict": true,
   "commitMessagePrefix": "[no jira]",
   "configMigration": true,
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "labels": ["maintenance"],
   "minimumReleaseAge": "3 days",
   "osvVulnerabilityAlerts": true,
@@ -15,6 +17,7 @@
   "updateNotScheduled": false,
   "lockFileMaintenance": { "enabled": false },
   "packageRules": [
-    { "description": "Stay below python 3.14", "matchDepNames": ["python"], "allowedVersions": "<3.14" }
+    { "description": "Stay below python 3.14", "matchDepNames": ["python"], "allowedVersions": "<3.14" },
+    { "description": "Pin dev tools, so that uv locks the version Renovate picked and not a newer one that is still too young", "matchDepTypes": ["dependency-groups"], "rangeStrategy": "pin" }
   ]
 }
