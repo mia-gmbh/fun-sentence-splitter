@@ -80,3 +80,10 @@ def test_should_trim_surrounding_whitespace(cut: SentenceSplitter) -> None:
         Sentence(text="Dies ist ein Satz mit vier Leerzeichen zu Beginn und Ende.", span=(245, 303)),
     ]
     assert actual_sentences == expected_sentences
+
+
+def test_should_not_change_cached_result_when_caller_changes_the_list(cut: SentenceSplitter) -> None:
+    text = "Dieser Satz wird zweimal geteilt."
+    cut(text).clear()
+
+    assert cut(text) == [Sentence(text=text, span=(0, 33))]

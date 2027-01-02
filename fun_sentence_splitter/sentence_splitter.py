@@ -44,15 +44,18 @@ def init(  # noqa: C901  # the price for hiding stuff inside a closure
     for abbrev in abbreviations:
         nlp.tokenizer.add_special_case(abbrev, [{ORTH: abbrev}])  # type: ignore[union-attr]
 
-    @lru_cache(maxsize=100)
     def apply(text: str) -> list[Sentence]:
         """The actual sentence splitter. Splits a text into sentences."""
+        return list(split(text))  # a new list per call, so that changing it does not change the cached result
+
+    @lru_cache(maxsize=100)
+    def split(text: str) -> tuple[Sentence, ...]:
         sentences: list[Sentence] = []
         if always_split_on_line_breaks:
             add_line_based_splits(sentences, text)
         else:
             add_text_split(sentences, text)
-        return sentences
+        return tuple(sentences)
 
     def add_line_based_splits(sentences: list[Sentence], text: str) -> None:
         cur_idx = 0
