@@ -23,6 +23,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: pypi  # only accepts main, and PyPI's trusted publisher has to name it too
     permissions:
       actions: read  # download the package from the build run
       id-token: write  # OIDC trusted publishing (no long-lived token)

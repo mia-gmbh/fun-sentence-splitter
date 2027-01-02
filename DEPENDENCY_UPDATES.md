@@ -38,3 +38,4 @@ Falls ja, `./evaluate.sh .data` ausführen. Es zieht automatisch die neueste spa
 - Sobald wir auf den Branch gepusht haben, fasst Renovate ihn nicht mehr an. Die Rebase-Checkbox im PR nicht anhaken: Sie verwirft unsere Commits.
 - Der Merge einer neuen Version **veröffentlicht auf PyPI** und lässt sich nicht zurücknehmen. `publish.yml` lädt genau das Paket hoch, das der Build auf `main` gebaut und getestet hat, und nur wenn dieser Build grün ist.
 - Ohne neue Version wird nichts veröffentlicht.
+- Veröffentlicht wird über das GitHub-Environment `pypi`, das nur `main` zulässt. Der Trusted Publisher bei PyPI muss dasselbe Environment eingetragen haben, sonst schützt es nicht.
