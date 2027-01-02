@@ -7,7 +7,7 @@ license = "MIT"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "spacy==3.8.16",
+    "spacy==3.8.21",
 ]
 
 [dependency-groups]
