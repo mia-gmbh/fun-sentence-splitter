@@ -87,3 +87,42 @@ def test_should_not_change_cached_result_when_caller_changes_the_list(cut: Sente
     cut(text).clear()
 
     assert cut(text) == [Sentence(text=text, span=(0, 33))]
+
+
+def test_should_always_split_on_line_breaks() -> None:
+    cut = init(spacy_model="de_core_news_sm", always_split_on_line_breaks=True)
+    text = "Erste Zeile ohne Punkt\n\n  Das ist ein Satz. Das ist noch ein Satz.\r\nLetzte Zeile"
+
+    assert cut(text) == [
+        Sentence(text="Erste Zeile ohne Punkt", span=(0, 22)),
+        Sentence(text="Das ist ein Satz.", span=(26, 43)),
+        Sentence(text="Das ist noch ein Satz.", span=(44, 66)),
+        Sentence(text="Letzte Zeile", span=(68, 80)),
+    ]
+
+
+def test_should_keep_lines_below_max_len_as_one_sentence() -> None:
+    line = "Das ist ein Satz. Das ist noch ein Satz."  # len: 40
+    text = f"{line}\n{line}"
+
+    below = init(spacy_model="de_core_news_sm", always_split_on_line_breaks=True, max_len_before_split=42)
+    assert [sentence.span for sentence in below(text)] == [(0, 40), (41, 81)]
+
+    # the line break counts: the first line has 41 characters and is split, the last one has 40 and is not
+    at_limit = init(spacy_model="de_core_news_sm", always_split_on_line_breaks=True, max_len_before_split=41)
+    assert [sentence.span for sentence in at_limit(text)] == [(0, 17), (18, 40), (41, 81)]
+
+
+def test_should_reject_max_len_without_line_breaks() -> None:
+    with pytest.raises(ValueError, match="max_len_before_split"):
+        init(spacy_model="de_core_news_sm", max_len_before_split=100)
+
+
+def test_should_not_split_after_abbreviation() -> None:
+    text = "Gelenke bds. Unauffällig."
+
+    without = init(spacy_model="de_core_news_sm")
+    assert [sentence.text for sentence in without(text)] == ["Gelenke bds.", "Unauffällig."]
+
+    with_abbreviation = init(spacy_model="de_core_news_sm", abbreviations=["bds."])
+    assert [sentence.text for sentence in with_abbreviation(text)] == [text]
