@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -59,6 +59,14 @@ jobs:
           python-version: "3.13"
       - name: Build package
         run: uv build
+      # before the next step, which runs code of our dependencies; if that step fails, nothing gets published
+      - name: Keep the package for publishing
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
       - name: Try the wheel in a fresh environment
         run: |
           uv export --locked --no-dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/constraints.txt"
@@ -73,10 +81,15 @@ jobs:
           sentences = init(spacy_model="de_core_news_sm")("Das ist ein Satz. Das ist noch ein Satz.")
           assert [s.span for s in sentences] == [(0, 17), (18, 40)], sentences
           EOF
-      - name: Keep the package for publishing
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist
-          path: dist/
-          if-no-files-found: error
+
+  # the branch protection of main requires a check with exactly this name
+  build:
+    if: always()
+    needs: [ test, package ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that all jobs succeeded
+        env:
+          ALL_SUCCEEDED: ${{ needs.test.result == 'success' && needs.package.result == 'success' }}
+        run: test "$ALL_SUCCEEDED" = true
